@@ -180,4 +180,20 @@ public class SinarMartTest {
         assertTrue(cetak.contains("6.950"));
         assertTrue(cetak.contains("Terima kasih, selamat belanja"));
     }
+
+    /**
+     * Uji 9: Persistensi Antrean Offline: Memastikan Total Belanja Tidak Berubah Jadi 0 Saat Aplikasi Di-restart
+     */
+    @Test
+    public void testPersistensiAntreanOfflineTotalTidakNolSetelahRestart() {
+        AntreanKirim antrean = new AntreanKirim();
+        assertFalse("Antrean tidak boleh kosong setelah restart", antrean.getDaftarTransaksi().isEmpty());
+
+        for (Transaksi t : antrean.getDaftarTransaksi()) {
+            assertTrue("Nomor transaksi tidak boleh kosong", t.getNoTransaksi() != null);
+            assertTrue("Total akhir transaksi (" + t.getNoTransaksi() + ") tidak boleh 0 setelah dimuat ulang", t.getTotalAkhir() > 0);
+            assertNotNull("Objek pembayaran harus tetap ada", t.getPembayaran());
+            assertTrue("Status transaksi harus lunas", t.isLunas());
+        }
+    }
 }

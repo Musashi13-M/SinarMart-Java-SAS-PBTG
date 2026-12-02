@@ -3,6 +3,7 @@ package sinarmart.service;
 import sinarmart.database.Koneksi;
 import sinarmart.model.*;
 
+import java.security.MessageDigest;
 import java.sql.*;
 import java.text.SimpleDateFormat;
 import java.util.*;
@@ -21,6 +22,7 @@ public class KasirService {
     private int counterTransaksiHariIni = 0;
     private String tanggalCounter = "";
     private int counterShiftHariIni = 0;
+    private int currentUserId = 2; // Default Rina (id=2)
 
     private final LayananServer server = LayananServer.getInstance();
     private final AntreanKirim antreanKirim = AntreanKirim.getInstance();
@@ -38,17 +40,17 @@ public class KasirService {
     }
 
     private void inisialisasiKatalogAwal() {
-        // Data default sesuai kasus Sinar Mart
-        tambahKatalog(new Barang("BRG001", "Beras 5 kg", "Sembako", "Sak", 60000, 68000, 20, 5, true));
-        tambahKatalog(new Barang("BRG002", "Minyak 1 L", "Sembako", "Pouch", 15000, 18000, 30, 8, true));
-        tambahKatalog(new Barang("BRG003", "Teh Botol", "Minuman", "Botol", 3800, 5000, 50, 12, true));
-        tambahKatalog(new Barang("BRG004", "Gula Pasir 1 kg", "Sembako", "Bungkus", 14000, 17000, 25, 5, true));
-        tambahKatalog(new Barang("BRG005", "Air Mineral 600ml", "Minuman", "Botol", 2500, 3500, 4, 10, true)); // Peringatan stok menipis
-        tambahKatalog(new Barang("BRG006", "Mie Instan Goreng", "Makanan Ringan", "Bungkus", 2800, 3500, 80, 15, true));
-        tambahKatalog(new Barang("BRG007", "Sabun Mandi 85g", "Perlengkapan Mandi", "Buah", 4000, 5500, 15, 5, true));
-        tambahKatalog(new Barang("BRG008", "Shampoo 170ml", "Perlengkapan Mandi", "Botol", 19000, 24000, 12, 4, true));
-        tambahKatalog(new Barang("BRG009", "Kopi Bubuk 150g", "Minuman", "Bungkus", 9500, 12500, 22, 6, true));
-        tambahKatalog(new Barang("BRG010", "Pasta Gigi 120g", "Perlengkapan Mandi", "Tube", 11000, 14500, 18, 5, true));
+        // Data default sesuai kasus Sinar Mart (kode B001-B010 sesuai database sinar_mart)
+        tambahKatalog(new Barang("B001", "Beras 5 kg", "Sembako", "kantong", 62000, 68000, 38, 10, true));
+        tambahKatalog(new Barang("B002", "Minyak 1 L", "Sembako", "botol", 16000, 18000, 60, 15, true));
+        tambahKatalog(new Barang("B003", "Teh Botol", "Minuman", "botol", 3800, 5000, 116, 24, true));
+        tambahKatalog(new Barang("B004", "Air Mineral 600 ml", "Minuman", "botol", 2000, 3000, 32, 24, true));
+        tambahKatalog(new Barang("B005", "Gula 1 kg", "Sembako", "kantong", 14000, 16000, 8, 12, true)); // Stok di bawah minimum
+        tambahKatalog(new Barang("B006", "Mie Instan Goreng", "Makanan Ringan", "bungkus", 2800, 3500, 80, 15, true));
+        tambahKatalog(new Barang("B007", "Sabun Mandi 85g", "Perlengkapan Mandi", "buah", 4000, 5500, 15, 5, true));
+        tambahKatalog(new Barang("B008", "Shampoo 170ml", "Perlengkapan Mandi", "botol", 19000, 24000, 12, 4, true));
+        tambahKatalog(new Barang("B009", "Kopi Bubuk 150g", "Minuman", "bungkus", 9500, 12500, 22, 6, true));
+        tambahKatalog(new Barang("B010", "Pasta Gigi 120g", "Perlengkapan Mandi", "tube", 11000, 14500, 18, 5, true));
     }
 
     private void tambahKatalog(Barang b) {
@@ -59,22 +61,27 @@ public class KasirService {
         Connection conn = Koneksi.getKoneksi();
         if (conn == null) return;
 
-        String sql = "SELECT * FROM barang";
+        String sql = "SELECT kode, nama, kategori, satuan, harga_beli, harga_jual, stok, stok_minimum, aktif FROM barang";
         try (Statement stmt = conn.createStatement();
              ResultSet rs = stmt.executeQuery(sql)) {
+            Map<String, Barang> dbItems = new LinkedHashMap<>();
             while (rs.next()) {
                 Barang b = new Barang(
-                    rs.getString("kode_barang"),
-                    rs.getString("nama_barang"),
+                    rs.getString("kode"),
+                    rs.getString("nama"),
                     rs.getString("kategori"),
                     rs.getString("satuan"),
                     rs.getDouble("harga_beli"),
                     rs.getDouble("harga_jual"),
                     rs.getInt("stok"),
-                    rs.getInt("stok_min"),
+                    rs.getInt("stok_minimum"),
                     rs.getBoolean("aktif")
                 );
-                tambahKatalog(b);
+                dbItems.put(b.getKodeBarang().toUpperCase(), b);
+            }
+            if (!dbItems.isEmpty()) {
+                catalogBarang.clear();
+                catalogBarang.putAll(dbItems);
             }
         } catch (SQLException e) {
             System.err.println("[SERVICE] Info DB barang: " + e.getMessage());
@@ -85,32 +92,56 @@ public class KasirService {
     // LOGIKA AUTENTIKASI PENGGUNA
     // ==========================================
     public static class UserInfo {
+        public int id;
         public String username;
         public String nama;
         public String role;
 
-        public UserInfo(String username, String nama, String role) {
+        public UserInfo(int id, String username, String nama, String role) {
+            this.id = id;
             this.username = username;
             this.nama = nama;
             this.role = role;
         }
     }
 
+    private String sha256(String input) {
+        try {
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            byte[] hash = md.digest(input.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            StringBuilder hexString = new StringBuilder();
+            for (byte b : hash) {
+                String hex = Integer.toHexString(0xff & b);
+                if (hex.length() == 1) hexString.append('0');
+                hexString.append(hex);
+            }
+            return hexString.toString();
+        } catch (Exception e) {
+            return input;
+        }
+    }
+
     public UserInfo login(String username, String password) {
-        // Cek database terlebih dahulu jika online
+        // Cek database terlebih dahulu jika online (tabel pengguna di sinar_mart)
         Connection conn = Koneksi.getKoneksi();
         if (conn != null) {
-            String sql = "SELECT * FROM users WHERE username = ? AND password = ?";
+            String sql = "SELECT id, nama, username, password_hash, peran FROM pengguna WHERE username = ? AND aktif = 1";
             try (PreparedStatement ps = conn.prepareStatement(sql)) {
                 ps.setString(1, username);
-                ps.setString(2, password);
                 try (ResultSet rs = ps.executeQuery()) {
                     if (rs.next()) {
-                        return new UserInfo(
-                            rs.getString("username"),
-                            rs.getString("nama"),
-                            rs.getString("role")
-                        );
+                        String dbHash = rs.getString("password_hash");
+                        String inputHash = sha256(password);
+                        if (dbHash != null && (dbHash.equalsIgnoreCase(inputHash) || dbHash.equals(password))) {
+                            int uid = rs.getInt("id");
+                            this.currentUserId = uid;
+                            return new UserInfo(
+                                uid,
+                                rs.getString("username"),
+                                rs.getString("nama"),
+                                rs.getString("peran")
+                            );
+                        }
                     }
                 }
             } catch (SQLException ex) {
@@ -118,13 +149,16 @@ public class KasirService {
             }
         }
 
-        // Fallback akun offline jika DB belum aktif
+        // Fallback akun default jika DB belum aktif atau kredensial default dipakai
         if ("rina".equalsIgnoreCase(username) && "kasir123".equals(password)) {
-            return new UserInfo("rina", "Rina", "kasir");
+            this.currentUserId = 2;
+            return new UserInfo(2, "rina", "Rina", "kasir");
         } else if ("agus".equalsIgnoreCase(username) && "admin123".equals(password)) {
-            return new UserInfo("agus", "Agus Gudang", "admin_gudang");
+            this.currentUserId = 3;
+            return new UserInfo(3, "agus", "Agus Gudang", "admin_gudang");
         } else if ("budi".equalsIgnoreCase(username) && "pemilik123".equals(password)) {
-            return new UserInfo("budi", "Budi Santoso", "pemilik");
+            this.currentUserId = 1;
+            return new UserInfo(1, "budi", "Budi Santoso", "pemilik");
         }
 
         return null;
@@ -180,31 +214,49 @@ public class KasirService {
     private void simpanShiftKeDatabase(Shift s) {
         Connection conn = Koneksi.getKoneksi();
         if (conn == null) return;
-        String sql = "INSERT INTO shift (id_shift, kasir, waktu_buka, modal_awal, status) VALUES (?, ?, ?, ?, 'OPEN')";
-        try (PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, s.getIdShift());
-            ps.setString(2, s.getKasir());
-            ps.setTimestamp(3, new Timestamp(s.getWaktuBuka().getTime()));
-            ps.setDouble(4, s.getModalAwal());
-            ps.executeUpdate();
+
+        int kasirId = this.currentUserId;
+        try (PreparedStatement psUser = conn.prepareStatement(
+                "SELECT id FROM pengguna WHERE nama = ? OR username = ? LIMIT 1")) {
+            psUser.setString(1, s.getKasir());
+            psUser.setString(2, s.getKasir());
+            try (ResultSet rs = psUser.executeQuery()) {
+                if (rs.next()) {
+                    kasirId = rs.getInt("id");
+                }
+            }
         } catch (SQLException ignore) {}
+
+        s.setKasirId(kasirId);
+        String sql = "INSERT INTO shift (kasir_id, waktu_buka, modal_awal, terkunci) VALUES (?, ?, ?, 0)";
+        try (PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            ps.setInt(1, kasirId);
+            ps.setTimestamp(2, new Timestamp(s.getWaktuBuka().getTime()));
+            ps.setDouble(3, s.getModalAwal());
+            ps.executeUpdate();
+            try (ResultSet keys = ps.getGeneratedKeys()) {
+                if (keys.next()) {
+                    s.setDbShiftId(keys.getInt(1));
+                }
+            }
+        } catch (SQLException ex) {
+            System.err.println("[SHIFT DB INFO] " + ex.getMessage());
+        }
     }
 
     private void updateShiftKeDatabase(Shift s) {
         Connection conn = Koneksi.getKoneksi();
-        if (conn == null) return;
-        String sql = "UPDATE shift SET waktu_tutup=?, total_tunai=?, total_nontunai=?, total_transaksi=?, " +
-                     "uang_fisik_laci=?, selisih=?, status='CLOSED' WHERE id_shift=?";
+        if (conn == null || s.getDbShiftId() <= 0) return;
+        String sql = "UPDATE shift SET waktu_tutup=?, uang_fisik=?, selisih=?, terkunci=1 WHERE id=?";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setTimestamp(1, new Timestamp(s.getWaktuTutup().getTime()));
-            ps.setDouble(2, s.getTotalTunai());
-            ps.setDouble(3, s.getTotalNonTunai());
-            ps.setInt(4, s.getTotalTransaksi());
-            ps.setDouble(5, s.getUangFisikLaci());
-            ps.setDouble(6, s.getSelisih());
-            ps.setString(7, s.getIdShift());
+            ps.setDouble(2, s.getUangFisikLaci());
+            ps.setDouble(3, s.getSelisih());
+            ps.setInt(4, s.getDbShiftId());
             ps.executeUpdate();
-        } catch (SQLException ignore) {}
+        } catch (SQLException ex) {
+            System.err.println("[SHIFT DB INFO] " + ex.getMessage());
+        }
     }
 
     // ==========================================
@@ -214,10 +266,25 @@ public class KasirService {
         // Aturan Bisnis 5: Nomor transaksi otomatis dan berurutan: TRX-yyyymmdd-nnnn
         SimpleDateFormat sdf = new SimpleDateFormat("yyyyMMdd");
         String today = sdf.format(new Date());
+        String prefix = "TRX-" + today + "-";
 
         if (!today.equals(tanggalCounter)) {
             tanggalCounter = today;
             counterTransaksiHariIni = 0;
+            // Sinkronkan counter dari riwayat transaksi yang ada
+            if (antreanKirim != null && antreanKirim.getDaftarTransaksi() != null) {
+                for (Transaksi t : antreanKirim.getDaftarTransaksi()) {
+                    if (t.getNoTransaksi() != null && t.getNoTransaksi().startsWith(prefix)) {
+                        try {
+                            String seqStr = t.getNoTransaksi().substring(prefix.length());
+                            int seq = Integer.parseInt(seqStr);
+                            if (seq > counterTransaksiHariIni) {
+                                counterTransaksiHariIni = seq;
+                            }
+                        } catch (Exception ignore) {}
+                    }
+                }
+            }
         }
 
         counterTransaksiHariIni++;
@@ -239,7 +306,9 @@ public class KasirService {
             throw new IllegalStateException("Kasir belum membuka shift! Silakan buka shift terlebih dahulu.");
         }
         String noTrx = generateNoTransaksi();
-        return new Transaksi(noTrx, kasir, shiftAktif.getIdShift());
+        Transaksi t = new Transaksi(noTrx, kasir, shiftAktif.getIdShift());
+        t.setDbShiftId(shiftAktif.getDbShiftId());
+        return t;
     }
 
     public void selesaikanTransaksi(Transaksi t, Pembayaran p) {
@@ -315,14 +384,14 @@ public class KasirService {
         // Simpan ke memori
         catalogBarang.put(b.getKodeBarang().toUpperCase(), b);
 
-        // Simpan ke database jika online
+        // Simpan ke database jika online (tabel barang di sinar_mart)
         Connection conn = Koneksi.getKoneksi();
         if (conn != null) {
-            String sql = "INSERT INTO barang (kode_barang, nama_barang, kategori, satuan, harga_beli, harga_jual, stok, stok_min, aktif) " +
+            String sql = "INSERT INTO barang (kode, nama, kategori, satuan, harga_beli, harga_jual, stok, stok_minimum, aktif) " +
                          "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) " +
-                         "ON DUPLICATE KEY UPDATE nama_barang=VALUES(nama_barang), kategori=VALUES(kategori), " +
+                         "ON DUPLICATE KEY UPDATE nama=VALUES(nama), kategori=VALUES(kategori), " +
                          "satuan=VALUES(satuan), harga_beli=VALUES(harga_beli), harga_jual=VALUES(harga_jual), " +
-                         "stok=VALUES(stok), stok_min=VALUES(stok_min), aktif=VALUES(aktif)";
+                         "stok=VALUES(stok), stok_minimum=VALUES(stok_minimum), aktif=VALUES(aktif)";
             try (PreparedStatement ps = conn.prepareStatement(sql)) {
                 ps.setString(1, b.getKodeBarang());
                 ps.setString(2, b.getNamaBarang());

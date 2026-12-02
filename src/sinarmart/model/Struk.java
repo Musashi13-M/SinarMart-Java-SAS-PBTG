@@ -25,7 +25,7 @@ public class Struk {
 
         StringBuilder sb = new StringBuilder();
         sb.append("        TOKO SINAR MART\n");
-        sb.append("   Jl. Mawar No. 12, Kota Contoh\n");
+        sb.append("   Jl. Mawar No. 12, Kota Tangerang Selatan\n");
         sb.append("----------------------------------\n");
         sb.append(String.format("No   : %s\n", transaksi.getNoTransaksi()));
         sb.append(String.format("Tgl  : %s\n", tglStr));

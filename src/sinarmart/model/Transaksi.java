@@ -14,6 +14,7 @@ public class Transaksi {
     private Date tanggal;
     private String kasir;
     private String idShift;
+    private int dbShiftId;
     private final List<DetailTransaksi> items;
     private double subtotal;
     private double diskonPersen;
@@ -185,12 +186,28 @@ public class Transaksi {
     public String getIdShift() { return idShift; }
     public void setIdShift(String idShift) { this.idShift = idShift; }
 
+    public int getDbShiftId() { return dbShiftId; }
+    public void setDbShiftId(int dbShiftId) { this.dbShiftId = dbShiftId; }
+
     public List<DetailTransaksi> getItems() { return items; }
 
     public double getSubtotal() { return subtotal; }
+    public void setSubtotal(double subtotal) { this.subtotal = subtotal; }
+
     public double getDiskonPersen() { return diskonPersen; }
+    public void setDiskonPersen(double diskonPersen) { this.diskonPersen = diskonPersen; }
+
     public double getNominalDiskon() { return nominalDiskon; }
+    public void setNominalDiskon(double nominalDiskon) { this.nominalDiskon = nominalDiskon; }
+
     public double getTotalAkhir() { return totalAkhir; }
+    public void setTotalAkhir(double totalAkhir) { this.totalAkhir = totalAkhir; }
+
+    public void tambahDetailLangsung(DetailTransaksi d) {
+        if (d != null) {
+            this.items.add(d);
+        }
+    }
 
     public Pembayaran getPembayaran() { return pembayaran; }
     public void setPembayaran(Pembayaran pembayaran) { this.pembayaran = pembayaran; }

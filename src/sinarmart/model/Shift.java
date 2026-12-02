@@ -6,6 +6,8 @@ import java.util.Date;
  * Model Shift Kerja Kasir Toko Sinar Mart
  */
 public class Shift {
+    private int dbShiftId;
+    private int kasirId;
     private String idShift;
     private String kasir;
     private Date waktuBuka;
@@ -65,6 +67,12 @@ public class Shift {
     }
 
     // Getters and Setters
+    public int getDbShiftId() { return dbShiftId; }
+    public void setDbShiftId(int dbShiftId) { this.dbShiftId = dbShiftId; }
+
+    public int getKasirId() { return kasirId; }
+    public void setKasirId(int kasirId) { this.kasirId = kasirId; }
+
     public String getIdShift() { return idShift; }
     public void setIdShift(String idShift) { this.idShift = idShift; }
 
