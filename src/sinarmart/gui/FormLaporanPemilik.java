@@ -323,11 +323,24 @@ public class FormLaporanPemilik extends javax.swing.JFrame {
     }                                          
 
     private void btnBukaKasirActionPerformed(java.awt.event.ActionEvent evt) {                                             
-        new FormTransaksiKasir(namaPemilik).setVisible(true);
+        if (service.getShiftAktif() != null && "OPEN".equalsIgnoreCase(service.getShiftAktif().getStatus())) {
+            new FormTransaksiKasir(namaPemilik).setVisible(true);
+            this.dispose();
+        } else {
+            javax.swing.JOptionPane.showMessageDialog(
+                this,
+                "Kasir belum membuka shift! Silakan buka shift terlebih dahulu.",
+                "Shift Belum Dibuka",
+                javax.swing.JOptionPane.WARNING_MESSAGE
+            );
+            new FormBukaShift(namaPemilik, true).setVisible(true);
+            this.dispose();
+        }
     }                                            
 
     private void btnBukaKelolaBarangActionPerformed(java.awt.event.ActionEvent evt) {                                                   
-        new FormKelolaBarang(namaPemilik).setVisible(true);
+        new FormKelolaBarang(namaPemilik, true).setVisible(true);
+        this.dispose();
     }                                                  
 
     private void btnLogoutActionPerformed(java.awt.event.ActionEvent evt) {                                          

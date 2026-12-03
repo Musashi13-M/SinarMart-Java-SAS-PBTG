@@ -10,13 +10,19 @@ import javax.swing.JOptionPane;
 public class FormBukaShift extends javax.swing.JFrame {
 
     private final String namaKasir;
+    private final boolean dariPemilik;
     private final KasirService service = KasirService.getInstance();
 
-    public FormBukaShift(String namaKasir) {
+    public FormBukaShift(String namaKasir, boolean dariPemilik) {
         this.namaKasir = (namaKasir != null && !namaKasir.isEmpty()) ? namaKasir : "Rina";
+        this.dariPemilik = dariPemilik;
         initComponents();
         lblNamaKasir.setText(this.namaKasir);
         setLocationRelativeTo(null);
+    }
+
+    public FormBukaShift(String namaKasir) {
+        this(namaKasir, false);
     }
 
     public FormBukaShift() {
@@ -151,7 +157,11 @@ public class FormBukaShift extends javax.swing.JFrame {
     }                                            
 
     private void btnBatalActionPerformed(java.awt.event.ActionEvent evt) {                                         
-        new FormLogin().setVisible(true);
+        if (dariPemilik) {
+            new FormLaporanPemilik(namaKasir).setVisible(true);
+        } else {
+            new FormLogin().setVisible(true);
+        }
         this.dispose();
     }                                        
 

@@ -13,15 +13,22 @@ import java.util.List;
 public class FormKelolaBarang extends javax.swing.JFrame {
 
     private final String namaPengguna;
+    private final boolean dariPemilik;
     private final KasirService service = KasirService.getInstance();
     private DefaultTableModel modelTabel;
 
-    public FormKelolaBarang(String namaPengguna) {
+    public FormKelolaBarang(String namaPengguna, boolean dariPemilik) {
         this.namaPengguna = (namaPengguna != null && !namaPengguna.isEmpty()) ? namaPengguna : "Agus Gudang";
+        this.dariPemilik = dariPemilik;
         initComponents();
         lblPengguna.setText("User: " + this.namaPengguna);
+        btnKembali.setVisible(this.dariPemilik);
         inisialisasi();
         setLocationRelativeTo(null);
+    }
+
+    public FormKelolaBarang(String namaPengguna) {
+        this(namaPengguna, false);
     }
 
     public FormKelolaBarang() {
@@ -78,6 +85,7 @@ public class FormKelolaBarang extends javax.swing.JFrame {
 
         panelTop = new javax.swing.JPanel();
         lblJudulMenu = new javax.swing.JLabel();
+        btnKembali = new javax.swing.JButton();
         btnLogout = new javax.swing.JButton();
         lblPengguna = new javax.swing.JLabel();
         jLabelKode = new javax.swing.JLabel();
@@ -113,6 +121,13 @@ public class FormKelolaBarang extends javax.swing.JFrame {
         lblJudulMenu.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
         lblJudulMenu.setText("KELOLA DATA BARANG & STOK");
 
+        btnKembali.setText("Kembali ke Beranda");
+        btnKembali.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnKembaliActionPerformed(evt);
+            }
+        });
+
         btnLogout.setText("Logout");
         btnLogout.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -132,7 +147,9 @@ public class FormKelolaBarang extends javax.swing.JFrame {
                 .addComponent(lblJudulMenu)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                 .addComponent(lblPengguna, javax.swing.GroupLayout.PREFERRED_SIZE, 180, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addGap(18, 18, 18)
+                .addGap(12, 12, 12)
+                .addComponent(btnKembali, javax.swing.GroupLayout.PREFERRED_SIZE, 155, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
                 .addComponent(btnLogout, javax.swing.GroupLayout.PREFERRED_SIZE, 90, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addGap(15, 15, 15))
         );
@@ -142,6 +159,7 @@ public class FormKelolaBarang extends javax.swing.JFrame {
                 .addGap(10, 10, 10)
                 .addGroup(panelTopLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(lblJudulMenu)
+                    .addComponent(btnKembali, javax.swing.GroupLayout.PREFERRED_SIZE, 32, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addComponent(btnLogout, javax.swing.GroupLayout.PREFERRED_SIZE, 32, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addComponent(lblPengguna))
                 .addContainerGap(10, Short.MAX_VALUE))
@@ -423,6 +441,11 @@ public class FormKelolaBarang extends javax.swing.JFrame {
         }
     }                                      
 
+    private void btnKembaliActionPerformed(java.awt.event.ActionEvent evt) {                                           
+        new FormLaporanPemilik(namaPengguna).setVisible(true);
+        this.dispose();
+    }                                          
+
     private void btnLogoutActionPerformed(java.awt.event.ActionEvent evt) {                                          
         new FormLogin().setVisible(true);
         this.dispose();
@@ -434,6 +457,7 @@ public class FormKelolaBarang extends javax.swing.JFrame {
 
     // Variables declaration - do not modify                     
     private javax.swing.JButton btnCariBarang;
+    private javax.swing.JButton btnKembali;
     private javax.swing.JButton btnLogout;
     private javax.swing.JButton btnReset;
     private javax.swing.JButton btnSimpan;

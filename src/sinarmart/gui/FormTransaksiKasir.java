@@ -18,6 +18,7 @@ public class FormTransaksiKasir extends javax.swing.JFrame {
     private final KasirService service = KasirService.getInstance();
     private Transaksi transaksiAktif;
     private Transaksi transaksiTerakhirLunas = null;
+    private boolean shiftValid = true;
 
     private DefaultTableModel modelKatalog;
     private DefaultTableModel modelKeranjang;
@@ -70,10 +71,19 @@ public class FormTransaksiKasir extends javax.swing.JFrame {
             lblNoTrx.setText("TRX: " + transaksiAktif.getNoTransaksi());
             updateTampilanKeranjang();
         } catch (IllegalStateException ex) {
+            shiftValid = false;
             JOptionPane.showMessageDialog(this, ex.getMessage(), "Shift Belum Dibuka", JOptionPane.WARNING_MESSAGE);
             new FormBukaShift(namaKasir).setVisible(true);
             this.dispose();
         }
+    }
+
+    @Override
+    public void setVisible(boolean b) {
+        if (b && !shiftValid) {
+            return;
+        }
+        super.setVisible(b);
     }
 
     public void muatKatalogBarang(String keyword) {
